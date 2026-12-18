@@ -28,8 +28,8 @@ import {
   Warehouse,
   X,
 } from "lucide-react";
-import { BrandMark } from "@/components/SiteHeader";
-import { Button } from "@/components/ui/button";
+import { BrandMark } from "@/frontend/components/SiteHeader";
+import { Button } from "@/frontend/components/ui/button";
 import { applicationAreas, company, products as defaultProducts } from "@/data/products";
 import { pageHead } from "@/data/seo";
 
@@ -85,13 +85,6 @@ interface DbHealth {
   database: string;
   tables: { name: string; rows: number }[];
 }
-
-const AUTH_STORAGE_KEY = "elegant-admin-auth";
-
-const ADMIN_CREDENTIALS = {
-  email: company.email,
-  password: "Elegant@2026",
-};
 
 const navItems: { id: AdminSection; label: string; icon: typeof Package }[] = [
   { id: "products", label: "Products", icon: Package },
@@ -256,16 +249,11 @@ function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    try {
-      const savedAuth = window.localStorage.getItem(AUTH_STORAGE_KEY);
-      if (savedAuth === "1") {
-        setAuthenticated(true);
-      }
-    } catch {
-      // Ignore storage read errors
-    } finally {
-      setAuthReady(true);
-    }
+    fetch("/api/auth/session")
+      .then((res) => res.json())
+      .then((data: { authenticated?: boolean }) => setAuthenticated(data.authenticated === true))
+      .catch(() => setAuthenticated(false))
+      .finally(() => setAuthReady(true));
   }, []);
 
   useEffect(() => {
@@ -288,22 +276,23 @@ function AdminDashboardPage() {
     void fetchEnquiries(enquiryFilter, enquiryQuery);
   }, [authenticated, enquiryFilter, enquiryQuery, fetchEnquiries]);
 
-  const handleLogin = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const emailNormalized = loginEmail.trim().toLowerCase();
-    if (
-      emailNormalized !== ADMIN_CREDENTIALS.email.toLowerCase() ||
-      loginPassword !== ADMIN_CREDENTIALS.password
-    ) {
-      setLoginError("Invalid email or password. Please check your credentials.");
-      return;
-    }
-    setLoginError("");
-    setAuthenticated(true);
     try {
-      window.localStorage.setItem(AUTH_STORAGE_KEY, "1");
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        setLoginError(data.error ?? "Sign in failed.");
+        return;
+      }
+      setLoginError("");
+      setAuthenticated(true);
     } catch {
-      // Ignore storage write errors
+      setLoginError("Could not reach the server.");
     }
   };
 
@@ -311,11 +300,7 @@ function AdminDashboardPage() {
     setAuthenticated(false);
     setLoginPassword("");
     setSidebarOpen(false);
-    try {
-      window.localStorage.removeItem(AUTH_STORAGE_KEY);
-    } catch {
-      // Ignore storage remove errors
-    }
+    void fetch("/api/auth/logout", { method: "POST" });
   };
 
   const handleSyncSchema = async () => {
@@ -550,12 +535,6 @@ function AdminDashboardPage() {
               Sign in to Admin <ArrowUpRight className="size-4" />
             </Button>
           </form>
-
-          <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center text-[11px] text-white/55">
-            <span className="font-semibold text-white/75">Admin credentials:</span>{" "}
-            {ADMIN_CREDENTIALS.email} /{" "}
-            <span className="font-mono">{ADMIN_CREDENTIALS.password}</span>
-          </div>
 
           <Link
             to="/"

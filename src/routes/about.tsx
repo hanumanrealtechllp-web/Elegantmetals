@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, CircleCheck, PackageCheck, Truck } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { SiteLayout } from "@/components/SiteHeader";
+import { Button } from "@/frontend/components/ui/button";
+import { SiteLayout } from "@/frontend/components/SiteHeader";
 import {
   ApplicationsGrid,
   BusinessApproach,
@@ -15,7 +15,7 @@ import {
   SectionTitle,
   StatsBand,
   TiltSteelCard,
-} from "@/components/SiteParts";
+} from "@/frontend/components/SiteParts";
 import { imageSet } from "@/data/products";
 import { companyStructuredData, pageHead } from "@/data/seo";
 

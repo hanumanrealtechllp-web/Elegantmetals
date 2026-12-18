@@ -12,7 +12,7 @@ import { type ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 
 import appCss from "../styles.css?url";
-import { MotionRoot } from "@/components/motion";
+import { MotionRoot } from "@/frontend/components/motion";
 
 function NotFoundComponent() {
   return (

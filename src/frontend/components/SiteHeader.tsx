@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowUp, ArrowUpRight, ChevronDown, Mail, MapPin, Phone } from "lucide-react";
 import { company, products } from "@/data/products";
-import { Button } from "@/components/ui/button";
-import { CardFireOverlay, darkSteelCardClass } from "@/components/SiteParts";
-import { spotlight, useScrollState } from "@/components/motion";
+import { Button } from "@/frontend/components/ui/button";
+import { CardFireOverlay, darkSteelCardClass } from "@/frontend/components/SiteParts";
+import { spotlight, useScrollState } from "@/frontend/components/motion";
 
 const pageLinks = [
   { label: "Home", to: "/" as const },

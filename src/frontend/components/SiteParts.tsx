@@ -31,9 +31,9 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { CountUp, Marquee, SplitWords, reveal, spotlight } from "@/components/motion";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/frontend/components/ui/dialog";
+import { Button } from "@/frontend/components/ui/button";
+import { CountUp, Marquee, SplitWords, reveal, spotlight } from "@/frontend/components/motion";
 import {
   applicationAreas,
   catalogueStats,

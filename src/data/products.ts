@@ -1,9 +1,9 @@
-import billetsImage from "@/assets/steel-billets-stockyard.jpg";
-import logoImage from "@/assets/elegant-metals-logo-sm.png";
-import markImage from "@/assets/elegant-mark.png";
-import roundBarsImage from "@/assets/steel-round-bars.jpg";
-import bloomsImage from "@/assets/steel-blooms.jpg";
-import bundledBarsImage from "@/assets/bundled-round-bars.jpg";
+import billetsImage from "@/frontend/assets/steel-billets-stockyard.jpg";
+import logoImage from "@/frontend/assets/elegant-metals-logo-sm.png";
+import markImage from "@/frontend/assets/elegant-mark.png";
+import roundBarsImage from "@/frontend/assets/steel-round-bars.jpg";
+import bloomsImage from "@/frontend/assets/steel-blooms.jpg";
+import bundledBarsImage from "@/frontend/assets/bundled-round-bars.jpg";
 
 export const company = {
   name: "Elegant Metals & Minerals Pvt Ltd",

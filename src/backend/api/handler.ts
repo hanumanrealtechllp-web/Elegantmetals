@@ -1,22 +1,26 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { randomUUID } from "node:crypto";
 import type { RowDataPacket } from "mysql2/promise";
+import { env } from "@/backend/config/env";
 import { products as defaultProducts } from "@/data/products";
-import { DB_NAME, ensureTableSchema, getDb, syncAllSchemas, type TableSchema } from "./mysql";
+import { getDb } from "@/database/connection";
+import { migrate } from "@/database/migrate";
+import { checkCredentials, isAdmin, sessionCookie } from "./auth";
 
-function sendJson(res: ServerResponse, status: number, payload: unknown) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.end(JSON.stringify(payload));
+function json(status: number, payload: unknown, headers: Record<string, string> = {}): Response {
+  return Response.json(payload, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
-async function readBody<T = Record<string, unknown>>(req: IncomingMessage): Promise<T> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+async function readBody<T = Record<string, unknown>>(request: Request): Promise<T> {
+  const raw = (await request.text()).trim();
+  return (raw ? JSON.parse(raw) : {}) as T;
+}
+
+/** Everything else needs a signed-in admin. */
+function isPublic(method: string, pathname: string): boolean {
+  if (method === "GET") {
+    return ["/api/health/db", "/api/products", "/api/infrastructure"].includes(pathname);
   }
-  const raw = Buffer.concat(chunks).toString("utf8").trim();
-  if (!raw) return {} as T;
-  return JSON.parse(raw) as T;
+  return method === "POST" && pathname === "/api/enquiries";
 }
 
 function parseJsonArray(raw: unknown): string[] {
@@ -32,12 +36,35 @@ function parseJsonArray(raw: unknown): string[] {
   return [];
 }
 
-export async function handleApiRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const url = new URL(req.url ?? "/", "http://localhost");
+export async function handleApiRequest(request: Request): Promise<Response> {
+  const url = new URL(request.url);
   const pathname = url.pathname;
-  const method = (req.method ?? "GET").toUpperCase();
+  const method = request.method.toUpperCase();
 
   try {
+    if (pathname === "/api/auth/session" && method === "GET") {
+      return json(200, { authenticated: isAdmin(request) });
+    }
+    if (pathname === "/api/auth/logout" && method === "POST") {
+      return json(200, { authenticated: false }, { "Set-Cookie": sessionCookie(request, false) });
+    }
+    if (pathname === "/api/auth/login" && method === "POST") {
+      if (!env.adminPassword) {
+        return json(503, { error: "Set ADMIN_PASSWORD on the server to enable admin login." });
+      }
+      const { email, password } = await readBody<{ email?: string; password?: string }>(request);
+      if (!checkCredentials(email ?? "", password ?? "")) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return json(401, { error: "Invalid email or password. Please check your credentials." });
+      }
+      return json(200, { authenticated: true }, { "Set-Cookie": sessionCookie(request, true) });
+    }
+
+    const admin = isAdmin(request);
+    if (!admin && !isPublic(method, pathname)) {
+      return json(401, { error: "Admin login required" });
+    }
+
     const db = await getDb();
 
     // 1. Database health & schema inspection
@@ -47,11 +74,12 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
          FROM INFORMATION_SCHEMA.TABLES
          WHERE TABLE_SCHEMA = ?
          ORDER BY TABLE_NAME`,
-        [DB_NAME],
+        [env.db.name],
       );
-      return sendJson(res, 200, {
+      if (!admin) return json(200, { connected: true });
+      return json(200, {
         connected: true,
-        database: DB_NAME,
+        database: env.db.name,
         tables: tables.map((t) => ({
           name: String(t["TABLE_NAME"]),
           rows: Number(t["TABLE_ROWS"] ?? 0),
@@ -59,15 +87,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       });
     }
 
-    // 2. Manual/Dynamic schema sync for future tables & columns
+    // 2. Manual schema sync
     if (pathname === "/api/schema/sync" && method === "POST") {
-      const body = await readBody<{ table?: TableSchema }>(req);
-      if (body.table) {
-        await ensureTableSchema(db, body.table);
-        return sendJson(res, 200, { synced: [body.table.name], database: DB_NAME });
-      }
-      const result = await syncAllSchemas();
-      return sendJson(res, 200, result);
+      return json(200, { database: env.db.name, tables: await migrate(db) });
     }
 
     // 3. Products CRUD + Filter
@@ -92,8 +114,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
                    ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
                    ORDER BY created_at ASC`;
       const [rows] = await db.query<RowDataPacket[]>(sql, params);
-      return sendJson(
-        res,
+      return json(
         200,
         rows.map((r) => ({
           slug: String(r["slug"]),
@@ -118,11 +139,11 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         sizes?: string[];
         image?: string;
         alt?: string;
-      }>(req);
+      }>(request);
 
       const title = (body.title ?? "").trim();
       const heading = (body.heading ?? title).trim();
-      if (!title) return sendJson(res, 400, { error: "Product title is required" });
+      if (!title) return json(400, { error: "Product title is required" });
 
       const slug =
         (body.slug ?? title)
@@ -148,7 +169,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
            alt = VALUES(alt)`,
         [slug, title, heading, category, description, JSON.stringify(sizes), image, alt],
       );
-      return sendJson(res, 201, { slug, title, heading, category, description, sizes, image, alt });
+      return json(201, { slug, title, heading, category, description, sizes, image, alt });
     }
 
     if (pathname === "/api/products/reset" && method === "POST") {
@@ -169,7 +190,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           ],
         );
       }
-      return sendJson(res, 200, { reset: true });
+      return json(200, { reset: true });
     }
 
     if (pathname.startsWith("/api/products/")) {
@@ -181,7 +202,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           category?: string;
           description?: string;
           sizes?: string[];
-        }>(req);
+        }>(request);
 
         const sets: string[] = [];
         const params: unknown[] = [];
@@ -205,14 +226,14 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           sets.push("sizes_json = ?");
           params.push(JSON.stringify(body.sizes));
         }
-        if (sets.length === 0) return sendJson(res, 400, { error: "No fields to update" });
+        if (sets.length === 0) return json(400, { error: "No fields to update" });
         params.push(slug);
         await db.query(`UPDATE \`products\` SET ${sets.join(", ")} WHERE slug = ?`, params);
-        return sendJson(res, 200, { updated: slug });
+        return json(200, { updated: slug });
       }
       if (method === "DELETE") {
         await db.query("DELETE FROM `products` WHERE slug = ?", [slug]);
-        return sendJson(res, 200, { deleted: slug });
+        return json(200, { deleted: slug });
       }
     }
 
@@ -238,8 +259,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
                    ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
                    ORDER BY id ASC`;
       const [rows] = await db.query<RowDataPacket[]>(sql, params);
-      return sendJson(
-        res,
+      return json(
         200,
         rows.map((r) => ({
           id: String(r["id"]),
@@ -260,9 +280,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         src?: string;
         alt?: string;
         status?: "Active" | "Draft";
-      }>(req);
+      }>(request);
       const label = (body.label ?? "").trim();
-      if (!label) return sendJson(res, 400, { error: "Label is required" });
+      if (!label) return json(400, { error: "Label is required" });
       const id = (body.id ?? `INF-${Math.floor(10 + Math.random() * 89)}`).trim();
       const category = (body.category ?? "Stockyard bay").trim();
       const src = body.src || defaultProducts[0]!.image;
@@ -274,7 +294,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
          VALUES (?, ?, ?, ?, ?, ?)`,
         [id, label, category, src, alt, status],
       );
-      return sendJson(res, 201, { id, label, category, src, alt, status });
+      return json(201, { id, label, category, src, alt, status });
     }
 
     if (pathname.startsWith("/api/infrastructure/")) {
@@ -284,7 +304,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           label?: string;
           category?: string;
           status?: "Active" | "Draft";
-        }>(req);
+        }>(request);
         const sets: string[] = [];
         const params: unknown[] = [];
         if (body.label !== undefined) {
@@ -299,17 +319,17 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           sets.push("status = ?");
           params.push(body.status);
         }
-        if (sets.length === 0) return sendJson(res, 400, { error: "No fields to update" });
+        if (sets.length === 0) return json(400, { error: "No fields to update" });
         params.push(id);
         await db.query(
           `UPDATE \`infrastructure_assets\` SET ${sets.join(", ")} WHERE id = ?`,
           params,
         );
-        return sendJson(res, 200, { updated: id });
+        return json(200, { updated: id });
       }
       if (method === "DELETE") {
         await db.query("DELETE FROM `infrastructure_assets` WHERE id = ?", [id]);
-        return sendJson(res, 200, { deleted: id });
+        return json(200, { deleted: id });
       }
     }
 
@@ -336,8 +356,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
                    ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
                    ORDER BY created_at DESC, id DESC`;
       const [rows] = await db.query<RowDataPacket[]>(sql, params);
-      return sendJson(
-        res,
+      return json(
         200,
         rows.map((r) => ({
           id: String(r["id"]),
@@ -357,7 +376,6 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     if (pathname === "/api/enquiries" && method === "POST") {
       const body = await readBody<{
-        id?: string;
         name?: string;
         companyName?: string;
         email?: string;
@@ -366,14 +384,14 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         size?: string;
         quantity?: string;
         message?: string;
-      }>(req);
+      }>(request);
 
-      const id = (body.id ?? `ENQ-${Math.floor(1050 + Math.random() * 8900)}`).trim();
+      const id = `ENQ-${randomUUID().slice(0, 8).toUpperCase()}`;
       const name = (body.name ?? "").trim();
       const companyName = (body.companyName ?? "").trim();
       const email = (body.email ?? "").trim();
       if (!name || !companyName || !email) {
-        return sendJson(res, 400, { error: "Name, company name, and email are required" });
+        return json(400, { error: "Name, company name, and email are required" });
       }
       const phone = (body.phone ?? "").trim();
       const product = (body.product ?? "Other").trim();
@@ -386,7 +404,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'New')`,
         [id, name, companyName, email, phone, product, size, quantity, message],
       );
-      return sendJson(res, 201, {
+      return json(201, {
         id,
         name,
         companyName,
@@ -404,22 +422,20 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     if (pathname.startsWith("/api/enquiries/")) {
       const id = decodeURIComponent(pathname.slice("/api/enquiries/".length));
       if (method === "PATCH") {
-        const body = await readBody<{ status?: string }>(req);
-        if (!body.status) return sendJson(res, 400, { error: "Status is required" });
+        const body = await readBody<{ status?: string }>(request);
+        if (!body.status) return json(400, { error: "Status is required" });
         await db.query("UPDATE `enquiries` SET status = ? WHERE id = ?", [body.status, id]);
-        return sendJson(res, 200, { updated: id, status: body.status });
+        return json(200, { updated: id, status: body.status });
       }
       if (method === "DELETE") {
         await db.query("DELETE FROM `enquiries` WHERE id = ?", [id]);
-        return sendJson(res, 200, { deleted: id });
+        return json(200, { deleted: id });
       }
     }
 
-    return sendJson(res, 404, { error: `Unknown API route: ${method} ${pathname}` });
+    return json(404, { error: `Unknown API route: ${method} ${pathname}` });
   } catch (error) {
-    console.error("[MySQL API Error]", error);
-    return sendJson(res, 500, {
-      error: error instanceof Error ? error.message : "Database operation failed",
-    });
+    console.error("[api]", error);
+    return json(500, { error: "Database operation failed" });
   }
 }

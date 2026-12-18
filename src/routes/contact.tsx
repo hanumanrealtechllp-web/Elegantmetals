@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight, Clock3, Mail, MapPin, Phone } from "lucide-react";
-import { SiteLayout } from "@/components/SiteHeader";
+import { SiteLayout } from "@/frontend/components/SiteHeader";
 import {
   CompanyContactStrip,
   ContactForm,
@@ -9,7 +9,7 @@ import {
   SectionEyebrow,
   SectionHeading,
   SectionTitle,
-} from "@/components/SiteParts";
+} from "@/frontend/components/SiteParts";
 import { company, enquiryProducts, imageSet } from "@/data/products";
 import { companyStructuredData, pageHead } from "@/data/seo";
 

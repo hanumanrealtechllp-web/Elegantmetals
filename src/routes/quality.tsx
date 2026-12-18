@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, ClipboardCheck, MessageSquareText, Ruler } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { SiteLayout } from "@/components/SiteHeader";
+import { Button } from "@/frontend/components/ui/button";
+import { SiteLayout } from "@/frontend/components/SiteHeader";
 import {
   CardFireOverlay,
   darkSteelCardClass,
@@ -11,8 +11,8 @@ import {
   SectionEyebrow,
   SectionHeading,
   SectionTitle,
-} from "@/components/SiteParts";
-import { reveal, spotlight } from "@/components/motion";
+} from "@/frontend/components/SiteParts";
+import { reveal, spotlight } from "@/frontend/components/motion";
 import { imageSet, products } from "@/data/products";
 import { companyStructuredData, pageHead } from "@/data/seo";
 

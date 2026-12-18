@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, Check, Phone } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { SiteLayout } from "@/components/SiteHeader";
+import { Button } from "@/frontend/components/ui/button";
+import { SiteLayout } from "@/frontend/components/SiteHeader";
 import {
   ApplicationsGrid,
   ImageGallery,
@@ -11,8 +11,8 @@ import {
   SectionHeading,
   SectionTitle,
   SizeGrid,
-} from "@/components/SiteParts";
-import { reveal } from "@/components/motion";
+} from "@/frontend/components/SiteParts";
+import { reveal } from "@/frontend/components/motion";
 import { company, products } from "@/data/products";
 import { companyStructuredData, pageHead } from "@/data/seo";
 

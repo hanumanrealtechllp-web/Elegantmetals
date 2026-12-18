@@ -18,6 +18,17 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
+let databaseStarted = false;
+
+// Creates the database tables as soon as the server handles its first request.
+function startDatabase() {
+  if (databaseStarted) return;
+  databaseStarted = true;
+  void import("./database/connection")
+    .then((m) => m.getDb())
+    .catch((error) => console.warn("[database] Startup schema sync failed:", error));
+}
+
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
 async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
@@ -50,6 +61,11 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      startDatabase();
+      if (new URL(request.url).pathname.startsWith("/api/")) {
+        const { handleApiRequest } = await import("./backend/api/handler");
+        return await handleApiRequest(request);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

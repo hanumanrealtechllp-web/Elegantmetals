@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Camera } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { SiteLayout } from "@/components/SiteHeader";
+import { Button } from "@/frontend/components/ui/button";
+import { SiteLayout } from "@/frontend/components/SiteHeader";
 import {
   ImageGallery,
   PageHero,
@@ -10,8 +10,8 @@ import {
   SectionEyebrow,
   SectionHeading,
   SectionTitle,
-} from "@/components/SiteParts";
-import { reveal } from "@/components/motion";
+} from "@/frontend/components/SiteParts";
+import { reveal } from "@/frontend/components/motion";
 import { imageSet } from "@/data/products";
 import { companyStructuredData, pageHead } from "@/data/seo";
 
