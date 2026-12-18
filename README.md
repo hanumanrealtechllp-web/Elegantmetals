@@ -37,9 +37,13 @@ Copy `.env.example` to `.env` and fill in the MySQL and admin values. Tables and
 columns are created automatically when the server handles its first request. To add
 one, edit `database/schema.ts`.
 
-For a Node.js server:
+For a Node.js server (Node 22.12 or newer):
 
 ```sh
-NITRO_PRESET=node-server npm run build
-node --env-file=.env .output/server/index.mjs
+npm ci
+npm run build
+npm start
 ```
+
+On Hostinger's Node.js web app: build command `npm run build`, entry file
+`start.mjs`, and add the variables from `.env.example` in the environment settings.

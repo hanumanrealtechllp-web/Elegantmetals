@@ -19,6 +19,8 @@ export default defineConfig({
       },
     },
   },
+  // Build a plain Node.js server (Hostinger and similar hosts).
+  nitro: { preset: "node-server" },
   tanstackStart: {
     srcDirectory: "frontend",
     // Redirect TanStack Start's bundled server entry to backend/server.ts (our SSR error wrapper).
