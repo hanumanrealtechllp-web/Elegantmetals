@@ -4,7 +4,7 @@
   "rsc": false,
   "tsx": true,
   "tailwind": {
-    "css": "src/styles.css",
+    "css": "frontend/styles.css",
     "baseColor": "slate",
     "cssVariables": true,
     "prefix": ""
@@ -12,11 +12,11 @@
   "iconLibrary": "lucide",
   "rtl": false,
   "aliases": {
-    "components": "@/frontend/components",
+    "components": "@/components",
     "utils": "@/lib/utils",
-    "ui": "@/frontend/components/ui",
+    "ui": "@/components/ui",
     "lib": "@/lib",
-    "hooks": "@/frontend/hooks"
+    "hooks": "@/hooks"
   },
   "registries": {}
 }

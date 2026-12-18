@@ -1,7 +1,9 @@
 {
   "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx",
+    "frontend/**/*.ts",
+    "frontend/**/*.tsx",
+    "backend/**/*.ts",
+    "database/**/*.ts",
     "vite.config.ts",
     "vitest.config.ts",
     "eslint.config.js"
@@ -30,7 +32,9 @@
     "exactOptionalPropertyTypes": true,
     "noUncheckedSideEffectImports": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./frontend/*"],
+      "@backend/*": ["./backend/*"],
+      "@database/*": ["./database/*"]
     }
   }
 }

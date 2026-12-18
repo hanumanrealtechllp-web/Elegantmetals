@@ -10,9 +10,19 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  vite: {
+    resolve: {
+      alias: {
+        "@": `${process.cwd()}/frontend`,
+        "@backend": `${process.cwd()}/backend`,
+        "@database": `${process.cwd()}/database`,
+      },
+    },
+  },
   tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
+    srcDirectory: "frontend",
+    // Redirect TanStack Start's bundled server entry to backend/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
-    server: { entry: "server" },
+    server: { entry: "../backend/server" },
   },
 });
