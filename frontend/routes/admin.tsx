@@ -120,7 +120,7 @@ function AdminLogin({ onSignedIn }: { onSignedIn: (account: AccountView) => void
           </p>
         </div>
 
-        <form onSubmit={handleLogin} className="mt-6 space-y-4">
+        <form onSubmit={handleLogin} className="admin-sign-in mt-6 space-y-4">
           <div>
             <label
               htmlFor="admin-email"
@@ -129,7 +129,7 @@ function AdminLogin({ onSignedIn }: { onSignedIn: (account: AccountView) => void
               Email Address
             </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-white/40" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-white/70" />
               <input
                 id="admin-email"
                 type="email"
@@ -151,7 +151,7 @@ function AdminLogin({ onSignedIn }: { onSignedIn: (account: AccountView) => void
               Password
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-white/40" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-white/70" />
               <input
                 id="admin-password"
                 type={showPassword ? "text" : "password"}
@@ -166,7 +166,7 @@ function AdminLogin({ onSignedIn }: { onSignedIn: (account: AccountView) => void
                 type="button"
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/45 hover:text-white"
+                className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-white/70 hover:text-white"
               >
                 {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
               </button>
