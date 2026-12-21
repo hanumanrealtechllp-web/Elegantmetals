@@ -121,7 +121,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      // Header logo on the site's navy. "?v=3" makes browsers drop older cached icons.
+      { rel: "icon", href: "/favicon.ico?v=3", sizes: "16x16 32x32 48x48" },
+      { rel: "icon", href: "/favicon.png?v=3", type: "image/png", sizes: "256x256" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=3", sizes: "180x180" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
