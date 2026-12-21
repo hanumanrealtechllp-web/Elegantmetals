@@ -10,14 +10,15 @@ import {
   SectionHeading,
   SectionTitle,
 } from "@/components/SiteParts";
-import { company, enquiryProducts, imageSet } from "@/data/products";
+import { company, imageSet } from "@/data/products";
 import { companyStructuredData, pageHead } from "@/data/seo";
 
 type ContactSearch = { product?: string };
 
 export const Route = createFileRoute("/contact")({
+  // Products come from the database, so any short name is kept; the form ignores unknown ones.
   validateSearch: (search: Record<string, unknown>): ContactSearch =>
-    typeof search["product"] === "string" && enquiryProducts.includes(search["product"])
+    typeof search["product"] === "string" && search["product"].length <= 160
       ? { product: search["product"] }
       : {},
   component: ContactPage,

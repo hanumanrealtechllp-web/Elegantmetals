@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowUp, ArrowUpRight, ChevronDown, Mail, MapPin, Phone } from "lucide-react";
-import { company, products } from "@/data/products";
+import { company } from "@/data/products";
+import { resolveImage } from "@/data/images";
+import { useSiteContent } from "@/data/site-content";
 import { Button } from "@/components/ui/button";
 import { CardFireOverlay, darkSteelCardClass } from "@/components/SiteParts";
 import { spotlight, useScrollState } from "@/components/motion";
@@ -31,6 +33,7 @@ export function BrandMark({ tone: _tone = "light" }: { tone?: "light" | "dark" }
 }
 
 function ProductsMegaMenu({ solid, active }: { solid: boolean; active: boolean }) {
+  const { products } = useSiteContent();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
@@ -81,7 +84,7 @@ function ProductsMegaMenu({ solid, active }: { solid: boolean; active: boolean }
               <CardFireOverlay />
               <span className="relative z-10 block aspect-[16/10] overflow-hidden rounded-xl bg-ink">
                 <img
-                  src={product.image}
+                  src={resolveImage(product.image)}
                   alt=""
                   loading="lazy"
                   className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
@@ -332,6 +335,7 @@ export function SiteHeader() {
 }
 
 function MobileMenu({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
+  const { products } = useSiteContent();
   const items = [
     pageLinks[0]!,
     pageLinks[1]!,
@@ -392,7 +396,7 @@ function MobileMenu({ pathname, onNavigate }: { pathname: string; onNavigate: ()
                 className="glass w-52 shrink-0 snap-start overflow-hidden rounded-2xl"
               >
                 <img
-                  src={product.image}
+                  src={resolveImage(product.image)}
                   alt=""
                   loading="lazy"
                   className="aspect-[16/10] w-full object-cover"
@@ -538,6 +542,7 @@ const socialLinks = [
 ];
 
 export function SiteFooter() {
+  const { products } = useSiteContent();
   const year = new Date().getFullYear();
   const [spotlightPos, setSpotlightPos] = useState({ x: 0, active: false });
   const footerRef = useRef<HTMLElement>(null);

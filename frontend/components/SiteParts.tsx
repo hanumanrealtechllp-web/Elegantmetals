@@ -38,15 +38,22 @@ import {
   applicationAreas,
   catalogueStats,
   company,
-  enquiryProducts,
   galleryImages,
   imageSet,
-  products,
-  type Product,
 } from "@/data/products";
+import type { ProductRecord } from "@/data/content";
+import { resolveImage } from "@/data/images";
+import { useSiteContent } from "@/data/site-content";
 
 type SitePath = "/" | "/about" | "/products" | "/infrastructure" | "/quality" | "/contact";
-type GalleryImage = (typeof galleryImages)[number];
+type GalleryImage = { src: string; alt: string; label: string };
+
+/** Approved stockyard photos from the database (built-in photos if none are active). */
+function useGalleryImages(): GalleryImage[] {
+  const { gallery } = useSiteContent();
+  if (gallery.length === 0) return galleryImages;
+  return gallery.map((item) => ({ src: resolveImage(item.src), alt: item.alt, label: item.label }));
+}
 
 const areaIcons: Record<string, LucideIcon> = {
   Boxes,
@@ -529,6 +536,10 @@ export function TickerBand() {
 }
 
 export function StatsBand({ dark = false }: { dark?: boolean }) {
+  const { products } = useSiteContent();
+  const stats = catalogueStats.map((stat, index) =>
+    index === 0 ? { ...stat, value: products.length } : stat,
+  );
   return (
     <dl
       className={`grain relative grid grid-cols-2 overflow-hidden rounded-3xl border shadow-[0_28px_70px_-28px_rgba(15,18,35,0.45)] lg:grid-cols-4 ${
@@ -539,7 +550,7 @@ export function StatsBand({ dark = false }: { dark?: boolean }) {
     >
       <div className="grid-lines pointer-events-none absolute inset-0 opacity-45" />
       <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-brand-red to-transparent opacity-80" />
-      {catalogueStats.map((stat, index) => (
+      {stats.map((stat, index) => (
         <div
           key={stat.label}
           {...reveal(index)}
@@ -633,7 +644,7 @@ export function ProductCard({
   product,
   index = 0,
 }: {
-  product: Product;
+  product: ProductRecord;
   index?: number;
   hoverState?: "idle" | "active" | "recessed";
 }) {
@@ -643,7 +654,7 @@ export function ProductCard({
 
       <div className="relative aspect-[16/9] w-full overflow-hidden">
         <img
-          src={product.image}
+          src={resolveImage(product.image)}
           alt={product.alt}
           loading="lazy"
           className="size-full object-cover object-center transition-transform duration-[1.2s] ease-out group-hover:scale-105"
@@ -703,6 +714,7 @@ export function ProductCard({
 }
 
 export function ProductGrid() {
+  const { products } = useSiteContent();
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {products.map((product, index) => (
@@ -746,6 +758,7 @@ export function SizeGrid({ sizes, dense = false }: { sizes: string[]; dense?: bo
 }
 
 export function ProductSpecTable() {
+  const { products } = useSiteContent();
   return (
     <div className="grain relative overflow-hidden rounded-2xl border border-white/10 bg-ink-gradient text-white shadow-[0_24px_60px_-22px_rgba(15,18,35,0.6)]">
       <div className="grid-lines pointer-events-none absolute inset-0 opacity-40" />
@@ -769,7 +782,7 @@ export function ProductSpecTable() {
           />
           <div className="flex items-center gap-3.5">
             <img
-              src={product.image}
+              src={resolveImage(product.image)}
               alt=""
               loading="lazy"
               className="size-12 shrink-0 rounded-xl object-cover ring-1 ring-white/15 transition-transform duration-500 group-hover:scale-105"
@@ -819,6 +832,7 @@ function Lightbox({
   onClose: () => void;
   onChange: (index: number) => void;
 }) {
+  const galleryImages = useGalleryImages();
   const count = galleryImages.length;
   const image = index === null ? null : galleryImages[index];
   const step = useCallback(
@@ -901,7 +915,7 @@ export function ImageGallery({ masonry = false }: { masonry?: boolean }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState(0);
   const [wipeTick, setWipeTick] = useState(0);
-  const images = galleryImages;
+  const images = useGalleryImages();
 
   const selectImage = useCallback(
     (nextIndex: number) => {
@@ -1718,6 +1732,8 @@ function Field({
 }
 
 export function ContactForm({ defaultProduct = "" }: { defaultProduct?: string }) {
+  const { products } = useSiteContent();
+  const enquiryProducts = [...products.map((item) => item.title), "Other"];
   const [name, setName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [email, setEmail] = useState("");
@@ -1840,7 +1856,7 @@ export function ContactForm({ defaultProduct = "" }: { defaultProduct?: string }
                 />
                 {match ? (
                   <img
-                    src={match.image}
+                    src={resolveImage(match.image)}
                     alt=""
                     loading="lazy"
                     className="size-10 shrink-0 rounded-xl object-cover ring-1 ring-white/15"

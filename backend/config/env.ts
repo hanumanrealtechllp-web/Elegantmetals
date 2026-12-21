@@ -1,5 +1,3 @@
-import { company } from "@/data/products";
-
 // Vite does not copy .env into process.env for server code, so load it here.
 try {
   process.loadEnvFile();
@@ -27,8 +25,6 @@ export const env = {
     password: read("MYSQL_PASSWORD") || fromUrl.password,
     name: read("MYSQL_DATABASE") || fromUrl.name || "elegant_steel_db",
   },
-  adminEmail: (read("ADMIN_EMAIL") || company.email).toLowerCase(),
-  adminPassword: read("ADMIN_PASSWORD"),
   // Saved, hashed, to the super_admins table on startup if that email is not there yet.
   superAdminEmail: read("SUPER_ADMIN_EMAIL").trim().toLowerCase(),
   superAdminPassword: read("SUPER_ADMIN_PASSWORD"),

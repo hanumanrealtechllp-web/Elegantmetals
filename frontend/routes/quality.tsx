@@ -13,7 +13,9 @@ import {
   SectionTitle,
 } from "@/components/SiteParts";
 import { reveal, spotlight } from "@/components/motion";
-import { imageSet, products } from "@/data/products";
+import { imageSet } from "@/data/products";
+import { resolveImage } from "@/data/images";
+import { useSiteContent } from "@/data/site-content";
 import { companyStructuredData, pageHead } from "@/data/seo";
 
 export const Route = createFileRoute("/quality")({
@@ -31,25 +33,18 @@ export const Route = createFileRoute("/quality")({
     ),
 });
 
-const approach = [
-  {
-    icon: ClipboardCheck,
-    title: "Product requirements",
-    text: "Start with the steel product category and the details that matter to your requirements.",
-  },
-  {
-    icon: Ruler,
-    title: "Dimensions",
-    text: "The available sizes are presented clearly so you can identify the dimensions that interest you.",
-  },
-  {
-    icon: MessageSquareText,
-    title: "Clear communication",
-    text: "Share your product and quantity requirements directly with our team.",
-  },
-];
+const approachIcons = [ClipboardCheck, Ruler, MessageSquareText];
 
 function QualityPage() {
+  const { products, quality } = useSiteContent();
+  // Quality points come from the database; icons repeat in order.
+  const approach = quality.map((item, index) => ({
+    key: item.id,
+    icon: approachIcons[index % approachIcons.length]!,
+    title: item.title,
+    text: item.description,
+    image: resolveImage(item.image),
+  }));
   return (
     <SiteLayout>
       <PageHero
@@ -109,17 +104,26 @@ function QualityPage() {
             </div>
 
             <div className="grid gap-3.5">
-              {approach.map(({ icon: Icon, title, text }, i) => (
+              {approach.map(({ key, icon: Icon, title, text, image }, i) => (
                 <article
-                  key={title}
+                  key={key}
                   {...reveal(i, "right", 120)}
                   onPointerMove={spotlight}
                   className={`${darkSteelCardClass} flex gap-4 p-4 sm:p-5`}
                 >
                   <CardFireOverlay />
-                  <span className="relative z-10 grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/[0.06] text-white transition-all duration-500 group-hover:scale-105 group-hover:border-transparent group-hover:bg-gradient-to-br group-hover:from-brand-ember group-hover:to-brand-red">
-                    <Icon className="size-5" />
-                  </span>
+                  {image ? (
+                    <img
+                      src={image}
+                      alt=""
+                      loading="lazy"
+                      className="relative z-10 size-16 shrink-0 rounded-xl border border-white/15 object-cover sm:size-20"
+                    />
+                  ) : (
+                    <span className="relative z-10 grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/[0.06] text-white transition-all duration-500 group-hover:scale-105 group-hover:border-transparent group-hover:bg-gradient-to-br group-hover:from-brand-ember group-hover:to-brand-red">
+                      <Icon className="size-5" />
+                    </span>
+                  )}
                   <div className="relative z-10 min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-3">
                       <h3
@@ -132,7 +136,7 @@ function QualityPage() {
                         className="select-none text-2xl tabular-nums text-white/20 transition-colors duration-500 group-hover:text-brand-ember/60"
                         style={{ fontFamily: "'Archivo Black', sans-serif" }}
                       >
-                        0{i + 1}
+                        {String(i + 1).padStart(2, "0")}
                       </span>
                     </div>
                     <p className="mt-1 text-xs leading-5 text-white/65 sm:text-sm sm:leading-6">
@@ -172,7 +176,7 @@ function QualityPage() {
                 <CardFireOverlay />
                 <div className="relative h-44 overflow-hidden sm:h-48">
                   <img
-                    src={product.image}
+                    src={resolveImage(product.image)}
                     alt=""
                     loading="lazy"
                     className="size-full object-cover transition-transform duration-700 group-hover:scale-105 [mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)]"

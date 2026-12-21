@@ -13,17 +13,20 @@ import {
   SizeGrid,
 } from "@/components/SiteParts";
 import { reveal } from "@/components/motion";
-import { company, products } from "@/data/products";
+import { company } from "@/data/products";
+import { resolveImage } from "@/data/images";
+import { getSiteContent } from "@/data/site-content";
 import { companyStructuredData, pageHead } from "@/data/seo";
 
 export const Route = createFileRoute("/products/$productSlug")({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
+    const { products } = await getSiteContent();
     const product = products.find((item) => item.slug === params.productSlug);
     if (!product) throw notFound();
-    return product;
+    return { product, related: products.filter((item) => item.slug !== product.slug) };
   },
   head: ({ loaderData }) => {
-    const product = loaderData ?? products[0];
+    const product = loaderData?.product;
     return product
       ? pageHead(
           `${product.heading} | Elegant Metals, Visakhapatnam`,
@@ -49,8 +52,7 @@ export const Route = createFileRoute("/products/$productSlug")({
 });
 
 function ProductDetailPage() {
-  const product = Route.useLoaderData();
-  const related = products.filter((item) => item.slug !== product.slug);
+  const { product, related } = Route.useLoaderData();
   const isRange = product.sizes.length === 1;
 
   return (
@@ -59,7 +61,7 @@ function ProductDetailPage() {
         label={product.category}
         title={product.heading}
         description={product.detailDescription}
-        image={product.image}
+        image={resolveImage(product.image)}
         breadcrumb={[{ label: "Products", to: "/products" }, { label: product.title }]}
         meta={[
           { label: "Category", value: product.category },
@@ -85,7 +87,7 @@ function ProductDetailPage() {
               className="group relative overflow-hidden rounded-3xl border border-ink/10 bg-ink shadow-[0_28px_65px_-22px_rgba(15,18,35,0.5)]"
             >
               <img
-                src={product.image}
+                src={resolveImage(product.image)}
                 alt={product.alt}
                 className="aspect-[4/3] max-h-[400px] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />
@@ -237,7 +239,7 @@ function ProductDetailPage() {
                 className="group relative flex min-h-[170px] sm:min-h-[190px] items-end overflow-hidden rounded-xl border border-border bg-ink p-4 text-white sm:p-5 shadow-sm"
               >
                 <img
-                  src={item.image}
+                  src={resolveImage(item.image)}
                   alt=""
                   loading="lazy"
                   className="absolute inset-0 size-full object-cover opacity-70 transition-all duration-700 group-hover:scale-105 group-hover:opacity-85"

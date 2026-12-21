@@ -13,6 +13,7 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { MotionRoot } from "@/components/motion";
+import { getSiteContent } from "@/data/site-content";
 
 function NotFoundComponent() {
   return (
@@ -92,6 +93,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Approved products, photos and quality points from the database, for every page.
+  loader: () => getSiteContent(),
+  // Re-read at most once a minute while someone browses; a page reload always reads fresh.
+  staleTime: 60_000,
   head: () => ({
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.

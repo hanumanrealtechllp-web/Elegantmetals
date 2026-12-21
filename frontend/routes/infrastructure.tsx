@@ -13,6 +13,8 @@ import {
 } from "@/components/SiteParts";
 import { reveal } from "@/components/motion";
 import { imageSet } from "@/data/products";
+import { resolveImage } from "@/data/images";
+import { useSiteContent } from "@/data/site-content";
 import { companyStructuredData, pageHead } from "@/data/seo";
 
 export const Route = createFileRoute("/infrastructure")({
@@ -30,14 +32,15 @@ export const Route = createFileRoute("/infrastructure")({
     ),
 });
 
-const tiles = [
-  { label: "Steel billets", photo: imageSet.billets },
-  { label: "Steel blooms", photo: imageSet.blooms },
-  { label: "Steel round bars", photo: imageSet.roundBars },
-  { label: "Bundled round bars", photo: imageSet.bundledBars },
-];
-
 function InfrastructurePage() {
+  // The first four approved stockyard photos.
+  const tiles = useSiteContent()
+    .gallery.slice(0, 4)
+    .map((item) => ({
+      key: item.id,
+      label: item.label,
+      photo: { src: resolveImage(item.src), alt: item.alt },
+    }));
   return (
     <SiteLayout>
       <PageHero
@@ -108,7 +111,7 @@ function InfrastructurePage() {
           <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
             {tiles.map((item, index) => (
               <article
-                key={item.label}
+                key={item.key}
                 {...reveal(index, "scale", 110)}
                 className="group relative min-w-0 overflow-hidden rounded-none border border-border bg-card shadow-sm"
               >

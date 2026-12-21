@@ -1,83 +1,57 @@
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { env } from "@backend/config/env";
-import { imageSet, products as defaultProducts } from "@/data/products";
-import { ensureSuperAdmin } from "@backend/api/super";
+import { ensureSuperAdmin } from "@backend/api/accounts";
+import { writeLive, type AnyRecord, type Entity } from "@backend/api/content";
+import { defaultInfrastructure, defaultProducts, defaultQuality } from "@/data/content";
+import { assetImages } from "@/data/images";
+
+const count = async (conn: Pool, table: string) => {
+  const [rows] = await conn.query<RowDataPacket[]>(`SELECT COUNT(*) AS cnt FROM \`${table}\``);
+  return Number(rows[0]?.["cnt"] ?? 0);
+};
+
+/** Rows saved before "asset:" keys held a build-specific URL such as /assets/steel-blooms-x1y2.jpg. */
+async function convertBundledImageUrls(conn: Pool): Promise<void> {
+  const stems: Record<keyof typeof assetImages, string> = {
+    billets: "steel-billets-stockyard",
+    blooms: "steel-blooms",
+    "round-bars": "steel-round-bars",
+    "bundled-bars": "bundled-round-bars",
+  };
+  for (const [key, stem] of Object.entries(stems)) {
+    const like = `%/${stem}%`;
+    await conn.query(
+      "UPDATE `products` SET image = ? WHERE image LIKE ? AND image NOT LIKE 'data:%' AND image NOT LIKE 'http%'",
+      [`asset:${key}`, like],
+    );
+    await conn.query(
+      "UPDATE `infrastructure_assets` SET src = ? WHERE src LIKE ? AND src NOT LIKE 'data:%' AND src NOT LIKE 'http%'",
+      [`asset:${key}`, like],
+    );
+  }
+  // Older rows have no detail text; fall back to the built-in text for the built-in products.
+  for (const product of defaultProducts) {
+    await conn.query(
+      "UPDATE `products` SET detail_description = ? WHERE slug = ? AND detail_description IS NULL",
+      [product.detailDescription, product.slug],
+    );
+  }
+}
 
 export async function seedDefaultData(conn: Pool): Promise<void> {
   await ensureSuperAdmin(conn, env.superAdminEmail, env.superAdminPassword);
+  await convertBundledImageUrls(conn);
 
-  const [prodCountRows] = await conn.query<RowDataPacket[]>(
-    "SELECT COUNT(*) AS cnt FROM `products`",
-  );
-  if (Number(prodCountRows[0]?.["cnt"] ?? 0) === 0) {
-    for (const item of defaultProducts) {
-      await conn.query(
-        `INSERT INTO \`products\` (slug, title, heading, category, description, sizes_json, image, alt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          item.slug,
-          item.title,
-          item.heading,
-          item.category,
-          item.description,
-          JSON.stringify(item.sizes),
-          item.image,
-          item.alt,
-        ],
-      );
+  const defaults: [Entity, string, AnyRecord[]][] = [
+    ["products", "products", defaultProducts],
+    ["infrastructure", "infrastructure_assets", defaultInfrastructure],
+    ["quality", "quality_items", defaultQuality],
+  ];
+  for (const [entity, table, records] of defaults) {
+    if ((await count(conn, table)) > 0) continue;
+    for (const record of records) {
+      await writeLive(conn, entity, "create", record);
     }
-  }
-
-  const [infraCountRows] = await conn.query<RowDataPacket[]>(
-    "SELECT COUNT(*) AS cnt FROM `infrastructure_assets`",
-  );
-  if (Number(infraCountRows[0]?.["cnt"] ?? 0) === 0) {
-    const defaultInfra = [
-      {
-        id: "INF-01",
-        label: "Steel billets",
-        category: "Square-section storage",
-        src: defaultProducts[0]!.image,
-        alt: defaultProducts[0]!.alt,
-        status: "Active",
-      },
-      {
-        id: "INF-02",
-        label: "Steel blooms",
-        category: "Heavy section yard",
-        src: defaultProducts[1]!.image,
-        alt: defaultProducts[1]!.alt,
-        status: "Active",
-      },
-      {
-        id: "INF-03",
-        label: "Steel round bars",
-        category: "Diameter-sorted bay",
-        src: defaultProducts[2]!.image,
-        alt: defaultProducts[2]!.alt,
-        status: "Active",
-      },
-      {
-        id: "INF-04",
-        label: "Bundled round bars",
-        category: "Dispatch staging",
-        src: imageSet.bundledBars.src,
-        alt: imageSet.bundledBars.alt,
-        status: "Active",
-      },
-    ];
-    for (const tile of defaultInfra) {
-      await conn.query(
-        `INSERT INTO \`infrastructure_assets\` (id, label, category, src, alt, status)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [tile.id, tile.label, tile.category, tile.src, tile.alt, tile.status],
-      );
-    }
-  } else {
-    await conn.query(
-      `UPDATE \`infrastructure_assets\` SET src = ? WHERE id = 'INF-04' AND src = '/assets/steel-billets-stockyard.jpg'`,
-      [imageSet.bundledBars.src],
-    );
   }
 
   const [enqCountRows] = await conn.query<RowDataPacket[]>(
