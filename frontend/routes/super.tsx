@@ -13,6 +13,7 @@ import {
   Lock,
   LogOut,
   Mail,
+  Menu,
   Pencil,
   RefreshCw,
   ShieldCheck,
@@ -193,6 +194,27 @@ function SuperLogin({ onSignedIn }: { onSignedIn: (account: AccountView) => void
 
 type Tab = "approvals" | "admins" | "account";
 
+const TABS: { id: Tab; label: string; icon: typeof Users; description: string }[] = [
+  {
+    id: "approvals",
+    label: "Approvals",
+    icon: ListChecks,
+    description: "Review admin changes before they go live",
+  },
+  {
+    id: "admins",
+    label: "Admin accounts",
+    icon: Users,
+    description: "Create admins and choose what they can manage",
+  },
+  {
+    id: "account",
+    label: "Account & database",
+    icon: KeyRound,
+    description: "Your password and the database status",
+  },
+];
+
 function SuperDashboard({
   account,
   onSignedOut,
@@ -201,78 +223,158 @@ function SuperDashboard({
   onSignedOut: () => void;
 }) {
   const [tab, setTab] = useState<Tab>("approvals");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+
+  // Show the waiting count in the sidebar from the start, whichever section is open.
+  useEffect(() => {
+    api<ChangeRequest[]>("/api/changes?status=Pending")
+      .then((list) => setPendingCount(list.length))
+      .catch(() => {});
+  }, []);
 
   const handleLogout = () => {
     void api("/api/super/logout", { method: "POST" }).finally(onSignedOut);
   };
 
-  const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
-    { id: "approvals", label: "Approvals", icon: ListChecks },
-    { id: "admins", label: "Admin accounts", icon: Users },
-    { id: "account", label: "Account & database", icon: KeyRound },
-  ];
+  const current = TABS.find((t) => t.id === tab)!;
 
   return (
     <div className="min-h-svh bg-ink text-white">
-      <header className="flex h-16 items-center justify-between gap-3 border-b border-white/10 bg-[#0b0d18] px-4 sm:px-6">
-        <Link to="/" aria-label={`${company.name} — Home`} className="inline-flex">
-          <BrandMark />
-        </Link>
-        <div className="flex items-center gap-2">
-          <Button asChild variant="hero" size="sm">
-            <Link to="/admin">
-              <LayoutDashboard className="size-3.5" /> Edit content
-            </Link>
-          </Button>
+      <div className="flex min-h-svh">
+        {sidebarOpen && (
           <button
             type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/75 hover:bg-white/10 hover:text-white"
-          >
-            <LogOut className="size-3.5" /> Sign out
-          </button>
-        </div>
-      </header>
+            aria-label="Close sidebar"
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs lg:hidden"
+          />
+        )}
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-brand-ember">
-          <ShieldCheck className="size-3" /> Super Admin
-        </span>
-        <h1 className="mt-3 font-display text-2xl font-bold">Super admin dashboard</h1>
-        <p className="mt-1 text-sm text-white/60">
-          Signed in as <span className="font-semibold text-white">{account.email}</span>
-          {account.lastLoginAt ? ` · last sign-in ${account.lastLoginAt}` : ""}
-        </p>
-
-        <nav aria-label="Super admin sections" className="mt-6 flex flex-wrap gap-2">
-          {tabs.map(({ id, label, icon: Icon }) => (
+        <aside
+          className={`fixed inset-y-0 left-0 z-50 flex w-68 shrink-0 flex-col border-r border-white/10 bg-[#0b0d18] transition-transform duration-300 lg:sticky lg:top-0 lg:h-svh lg:translate-x-0 ${
+            sidebarOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
+            <Link to="/" aria-label={`${company.name} — Home`} className="inline-flex">
+              <BrandMark />
+            </Link>
             <button
-              key={id}
               type="button"
-              onClick={() => setTab(id)}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
-                tab === id
-                  ? "bg-gradient-to-r from-brand-red/30 to-brand-ember/10 text-white ring-1 ring-brand-red/50"
-                  : "border border-white/10 bg-white/[0.03] text-white/65 hover:text-white"
-              }`}
+              aria-label="Close sidebar"
+              onClick={() => setSidebarOpen(false)}
+              className="grid size-8 place-items-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white lg:hidden"
             >
-              <Icon className="size-4" /> {label}
-              {id === "approvals" && pendingCount > 0 && (
-                <span className="rounded-full bg-amber-500/25 px-2 py-0.5 text-[11px] font-bold text-amber-200">
-                  {pendingCount}
-                </span>
-              )}
+              <X className="size-4" />
             </button>
-          ))}
-        </nav>
+          </div>
 
-        <div className="mt-6">
-          {tab === "approvals" && <Approvals onPendingCount={setPendingCount} />}
-          {tab === "admins" && <AdminAccounts />}
-          {tab === "account" && <AccountAndDatabase />}
+          <div className="px-4 py-4">
+            <p className="px-3 text-[10px] font-bold uppercase tracking-[0.22em] text-white/40">
+              Super Admin
+            </p>
+            <nav aria-label="Super admin sections" className="mt-2.5 grid gap-1.5">
+              {TABS.map(({ id, label, icon: Icon }) => {
+                const active = tab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setTab(id);
+                      setSidebarOpen(false);
+                    }}
+                    className={`group flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-all duration-200 ${
+                      active
+                        ? "bg-gradient-to-r from-brand-red/25 to-brand-ember/10 text-white ring-1 ring-brand-red/50"
+                        : "text-white/65 hover:bg-white/[0.06] hover:text-white"
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon
+                        className={`size-4 ${active ? "text-brand-ember" : "text-white/50 group-hover:text-white"}`}
+                      />
+                      {label}
+                    </span>
+                    {id === "approvals" && pendingCount > 0 && (
+                      <span className="rounded-full bg-amber-500/25 px-2 py-0.5 text-[11px] font-bold tabular-nums text-amber-200">
+                        {pendingCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <p className="mt-6 px-3 text-[10px] font-bold uppercase tracking-[0.22em] text-white/40">
+              Website
+            </p>
+            <div className="mt-2.5 grid gap-1.5">
+              <Link
+                to="/admin"
+                className="group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white/65 hover:bg-white/[0.06] hover:text-white"
+              >
+                <LayoutDashboard className="size-4 text-white/50 group-hover:text-white" />
+                Edit content
+              </Link>
+              <Link
+                to="/"
+                className="group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white/65 hover:bg-white/[0.06] hover:text-white"
+              >
+                <ArrowUpRight className="size-4 text-white/50 group-hover:text-white" />
+                View live website
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-auto border-t border-white/10 p-4">
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-ember">
+                <ShieldCheck className="size-3" /> Super admin
+              </p>
+              <p className="mt-1 truncate text-xs font-semibold text-white">{account.email}</p>
+              {account.lastLoginAt && (
+                <p className="text-[11px] text-white/50">Last sign-in {account.lastLoginAt}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-red/30 bg-brand-red/10 px-3 py-2 text-xs font-semibold text-red-200 transition-colors hover:bg-brand-red/20 hover:text-white"
+            >
+              <LogOut className="size-3.5" /> Sign out
+            </button>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col bg-ink-gradient">
+          <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-white/10 bg-ink/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+            <button
+              type="button"
+              aria-label="Open sidebar"
+              onClick={() => setSidebarOpen(true)}
+              className="grid size-9 place-items-center rounded-lg border border-white/15 bg-white/[0.05] text-white hover:bg-white/10 lg:hidden"
+            >
+              <Menu className="size-4" />
+            </button>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-ember">
+                Super admin / {current.label}
+              </p>
+              <h1 className="truncate font-display text-base font-bold text-white sm:text-lg">
+                {current.description}
+              </h1>
+            </div>
+          </header>
+
+          <main className="flex-1 p-4 sm:p-6 lg:p-8">
+            {tab === "approvals" && <Approvals onPendingCount={setPendingCount} />}
+            {tab === "admins" && <AdminAccounts />}
+            {tab === "account" && <AccountAndDatabase />}
+          </main>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

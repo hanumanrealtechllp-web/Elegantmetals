@@ -236,7 +236,7 @@ function AdminConsole({ account, onSignedOut }: { account: AccountView; onSigned
         )}
 
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-68 shrink-0 flex-col border-r border-white/10 bg-[#0b0d18] transition-transform duration-300 lg:static lg:translate-x-0 ${
+          className={`fixed inset-y-0 left-0 z-50 flex w-68 shrink-0 flex-col border-r border-white/10 bg-[#0b0d18] transition-transform duration-300 lg:sticky lg:top-0 lg:h-svh lg:translate-x-0 ${
             sidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
@@ -295,34 +295,42 @@ function AdminConsole({ account, onSignedOut }: { account: AccountView; onSigned
                 Ask your super admin for access to more sections.
               </p>
             )}
+
+            <p className="mt-6 px-3 text-[10px] font-bold uppercase tracking-[0.22em] text-white/40">
+              Website
+            </p>
+            <div className="mt-2.5 grid gap-1.5">
+              {isSuper && (
+                <Link
+                  to="/super"
+                  className="group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white/65 hover:bg-white/[0.06] hover:text-white"
+                >
+                  <ShieldCheck className="size-4 text-white/50 group-hover:text-white" />
+                  Super admin dashboard
+                </Link>
+              )}
+              <Link
+                to="/"
+                className="group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white/65 hover:bg-white/[0.06] hover:text-white"
+              >
+                <ArrowUpRight className="size-4 text-white/50 group-hover:text-white" />
+                View live website
+              </Link>
+            </div>
           </div>
 
           <div className="mt-auto border-t border-white/10 p-4">
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-ember">
-                {isSuper ? "Super admin" : "Admin"}
+              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-ember">
+                <ShieldCheck className="size-3" /> {isSuper ? "Super admin" : "Admin"}
               </p>
               <p className="mt-1 truncate text-xs font-semibold text-white">{account.name}</p>
               <p className="truncate text-[11px] text-white/55">{account.email}</p>
             </div>
-            {isSuper && (
-              <Link
-                to="/super"
-                className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-white/80 hover:text-white"
-              >
-                <ShieldCheck className="size-3.5" /> Super admin dashboard
-              </Link>
-            )}
-            <Link
-              to="/"
-              className="mt-2 flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-white/80 transition-colors hover:text-white"
-            >
-              <ArrowLeft className="size-3.5" /> Back to Website
-            </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-red/30 bg-brand-red/10 px-3 py-2 text-xs font-semibold text-red-200 transition-colors hover:bg-brand-red/20 hover:text-white"
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-red/30 bg-brand-red/10 px-3 py-2 text-xs font-semibold text-red-200 transition-colors hover:bg-brand-red/20 hover:text-white"
             >
               <LogOut className="size-3.5" /> Sign out
             </button>
