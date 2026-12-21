@@ -97,4 +97,24 @@ export const SCHEMA_TABLES: TableSchema[] = [
       },
     ],
   },
+  {
+    name: "super_admins",
+    primaryKey: "email",
+    columns: [
+      { name: "email", definition: "VARCHAR(254) NOT NULL", typePrefix: "varchar(254)" },
+      // scrypt hash with its salt; the password itself is never stored.
+      { name: "password_hash", definition: "VARCHAR(255) NOT NULL", typePrefix: "varchar(255)" },
+      { name: "last_login_at", definition: "TIMESTAMP NULL DEFAULT NULL", typePrefix: "timestamp" },
+      {
+        name: "created_at",
+        definition: "TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP",
+        typePrefix: "timestamp",
+      },
+      {
+        name: "updated_at",
+        definition: "TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+        typePrefix: "timestamp",
+      },
+    ],
+  },
 ];

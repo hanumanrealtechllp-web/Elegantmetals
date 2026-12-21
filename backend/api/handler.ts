@@ -5,9 +5,28 @@ import { products as defaultProducts } from "@/data/products";
 import { getDb } from "@database/connection";
 import { migrate } from "@database/migrate";
 import { checkCredentials, isAdmin, sessionCookie } from "./auth";
+import { verifyPassword } from "./password";
+import {
+  checkSuperCredentials,
+  currentSuperAdmin,
+  findSuperAdmin,
+  hasSuperCookie,
+  setSuperPassword,
+  superSessionCookie,
+  type SuperAdmin,
+} from "./super";
 
-function json(status: number, payload: unknown, headers: Record<string, string> = {}): Response {
-  return Response.json(payload, { status, headers: { "Cache-Control": "no-store", ...headers } });
+function json(status: number, payload: unknown, cookies: string[] = []): Response {
+  const headers = new Headers({ "Cache-Control": "no-store" });
+  for (const cookie of cookies) headers.append("Set-Cookie", cookie);
+  return Response.json(payload, { status, headers });
+}
+
+const failedLoginDelay = () => new Promise((resolve) => setTimeout(resolve, 1000));
+
+/** Only touches the database when the browser sent a super admin cookie. */
+async function superAdminOf(request: Request): Promise<SuperAdmin | null> {
+  return hasSuperCookie(request) ? currentSuperAdmin(await getDb(), request) : null;
 }
 
 async function readBody<T = Record<string, unknown>>(request: Request): Promise<T> {
@@ -42,11 +61,59 @@ export async function handleApiRequest(request: Request): Promise<Response> {
   const method = request.method.toUpperCase();
 
   try {
+    // A super admin is also an admin, so /admin accepts either session.
     if (pathname === "/api/auth/session" && method === "GET") {
-      return json(200, { authenticated: isAdmin(request) });
+      return json(200, { authenticated: isAdmin(request) || !!(await superAdminOf(request)) });
     }
     if (pathname === "/api/auth/logout" && method === "POST") {
-      return json(200, { authenticated: false }, { "Set-Cookie": sessionCookie(request, false) });
+      return json(200, { authenticated: false }, [
+        sessionCookie(request, false),
+        superSessionCookie(request, null),
+      ]);
+    }
+
+    if (pathname === "/api/super/session" && method === "GET") {
+      const superAdmin = await superAdminOf(request);
+      if (!superAdmin) return json(200, { authenticated: false });
+      return json(200, {
+        authenticated: true,
+        email: superAdmin.email,
+        lastLoginAt: superAdmin.lastLoginAt,
+      });
+    }
+    if (pathname === "/api/super/login" && method === "POST") {
+      const { email, password } = await readBody<{ email?: string; password?: string }>(request);
+      const superAdmin = await checkSuperCredentials(await getDb(), email ?? "", password ?? "");
+      if (!superAdmin) {
+        await failedLoginDelay();
+        return json(401, { error: "Invalid email or password. Please check your credentials." });
+      }
+      return json(200, { authenticated: true, email: superAdmin.email }, [
+        superSessionCookie(request, superAdmin),
+      ]);
+    }
+    if (pathname === "/api/super/logout" && method === "POST") {
+      return json(200, { authenticated: false }, [superSessionCookie(request, null)]);
+    }
+    if (pathname === "/api/super/password" && method === "POST") {
+      const superAdmin = await superAdminOf(request);
+      if (!superAdmin) return json(401, { error: "Super admin login required" });
+      const { currentPassword, newPassword } = await readBody<{
+        currentPassword?: string;
+        newPassword?: string;
+      }>(request);
+      if (!newPassword || newPassword.length < 10) {
+        return json(400, { error: "The new password needs at least 10 characters." });
+      }
+      if (!(await verifyPassword(currentPassword ?? "", superAdmin.passwordHash))) {
+        await failedLoginDelay();
+        return json(401, { error: "The current password is not correct." });
+      }
+      const db = await getDb();
+      await setSuperPassword(db, superAdmin.email, newPassword);
+      // The old cookie was signed with the old hash; issue one signed with the new hash.
+      const updated = await findSuperAdmin(db, superAdmin.email);
+      return json(200, { updated: true }, updated ? [superSessionCookie(request, updated)] : []);
     }
     if (pathname === "/api/auth/login" && method === "POST") {
       if (!env.adminPassword) {
@@ -54,13 +121,13 @@ export async function handleApiRequest(request: Request): Promise<Response> {
       }
       const { email, password } = await readBody<{ email?: string; password?: string }>(request);
       if (!checkCredentials(email ?? "", password ?? "")) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await failedLoginDelay();
         return json(401, { error: "Invalid email or password. Please check your credentials." });
       }
-      return json(200, { authenticated: true }, { "Set-Cookie": sessionCookie(request, true) });
+      return json(200, { authenticated: true }, [sessionCookie(request, true)]);
     }
 
-    const admin = isAdmin(request);
+    const admin = isAdmin(request) || !!(await superAdminOf(request));
     if (!admin && !isPublic(method, pathname)) {
       return json(401, { error: "Admin login required" });
     }

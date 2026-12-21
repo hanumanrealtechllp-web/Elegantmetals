@@ -16,6 +16,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as InfrastructureRouteImport } from './routes/infrastructure'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as QualityRouteImport } from './routes/quality'
+import { Route as SuperRouteImport } from './routes/super'
 import { Route as ProductsIndexRouteImport } from './routes/products.index'
 import { Route as ProductsProductSlugRouteImport } from './routes/products.$productSlug'
 
@@ -54,6 +55,11 @@ const QualityRoute = QualityRouteImport.update({
   path: '/quality',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuperRoute = SuperRouteImport.update({
+  id: '/super',
+  path: '/super',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductsIndexRoute = ProductsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/infrastructure': typeof InfrastructureRoute
   '/products': typeof ProductsRouteWithChildren
   '/quality': typeof QualityRoute
+  '/super': typeof SuperRoute
   '/products/$productSlug': typeof ProductsProductSlugRoute
   '/products/': typeof ProductsIndexRoute
 }
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/infrastructure': typeof InfrastructureRoute
   '/quality': typeof QualityRoute
+  '/super': typeof SuperRoute
   '/products/$productSlug': typeof ProductsProductSlugRoute
   '/products': typeof ProductsIndexRoute
 }
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/infrastructure': typeof InfrastructureRoute
   '/products': typeof ProductsRouteWithChildren
   '/quality': typeof QualityRoute
+  '/super': typeof SuperRoute
   '/products/$productSlug': typeof ProductsProductSlugRoute
   '/products/': typeof ProductsIndexRoute
 }
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/infrastructure'
     | '/products'
     | '/quality'
+    | '/super'
     | '/products/$productSlug'
     | '/products/'
   fileRoutesByTo: FileRoutesByTo
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/infrastructure'
     | '/quality'
+    | '/super'
     | '/products/$productSlug'
     | '/products'
   id:
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/infrastructure'
     | '/products'
     | '/quality'
+    | '/super'
     | '/products/$productSlug'
     | '/products/'
   fileRoutesById: FileRoutesById
@@ -141,6 +153,7 @@ export interface RootRouteChildren {
   InfrastructureRoute: typeof InfrastructureRoute
   ProductsRoute: typeof ProductsRouteWithChildren
   QualityRoute: typeof QualityRoute
+  SuperRoute: typeof SuperRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -194,6 +207,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QualityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/super': {
+      id: '/super'
+      path: '/super'
+      fullPath: '/super'
+      preLoaderRoute: typeof SuperRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/products/': {
       id: '/products/'
       path: '/'
@@ -233,6 +253,7 @@ const rootRouteChildren: RootRouteChildren = {
   InfrastructureRoute: InfrastructureRoute,
   ProductsRoute: ProductsRouteWithChildren,
   QualityRoute: QualityRoute,
+  SuperRoute: SuperRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

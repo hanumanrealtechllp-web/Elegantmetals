@@ -1,8 +1,11 @@
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { env } from "@backend/config/env";
 import { imageSet, products as defaultProducts } from "@/data/products";
+import { ensureSuperAdmin } from "@backend/api/super";
 
 export async function seedDefaultData(conn: Pool): Promise<void> {
+  await ensureSuperAdmin(conn, env.superAdminEmail, env.superAdminPassword);
+
   const [prodCountRows] = await conn.query<RowDataPacket[]>(
     "SELECT COUNT(*) AS cnt FROM `products`",
   );

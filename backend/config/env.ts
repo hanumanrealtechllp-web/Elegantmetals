@@ -29,5 +29,8 @@ export const env = {
   },
   adminEmail: (read("ADMIN_EMAIL") || company.email).toLowerCase(),
   adminPassword: read("ADMIN_PASSWORD"),
+  // Saved, hashed, to the super_admins table on startup if that email is not there yet.
+  superAdminEmail: read("SUPER_ADMIN_EMAIL").trim().toLowerCase(),
+  superAdminPassword: read("SUPER_ADMIN_PASSWORD"),
   seedDemoData: read("SEED_DEMO_DATA") === "true",
 };
